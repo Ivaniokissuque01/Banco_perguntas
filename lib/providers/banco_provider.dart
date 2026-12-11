@@ -25,14 +25,14 @@ class BancoProvider extends ChangeNotifier {
     } else {
       _categorias = guardar;
     }
-    _perguntas = await _storageService.lerPerguntas();
+    _perguntas = (await _storageService.lerPerguntas()) ?? [];
     notifyListeners();
   }
 
   //------Consultar e filtrar perguntas---------
 
   List<Pergunta> get perguntasFiltradas {
-    final t = _termo.trim().toLowerCase();
+    final t = _termo?.trim().toLowerCase() ?? "";
     return _perguntas
         .where((p) {
           final okcategoria =
@@ -89,23 +89,56 @@ class BancoProvider extends ChangeNotifier {
       ),
     );
     await _storageService.salvarPerguntas(_perguntas);
+    notifyListeners();
   }
 
   Future<void> atualizarPergunta(Pergunta pergunta) async {
     final i = _perguntas.indexWhere((p) => p.id == pergunta.id);
-    if (i == 1) {
+    if (i != -1) {
       _perguntas[i] = pergunta;
       await _storageService.salvarPerguntas(_perguntas);
+      notifyListeners();
     }
   }
 
   Future<void> removerPergunta(String id) async {
     _perguntas.removeWhere((p) => p.id == id);
     await _storageService.salvarPerguntas(_perguntas);
+    notifyListeners();
   }
   //------CRUD  de categorias -------------
+
+  Future<Categoria?> adicionarCategoria(String nome) async {
+    final limpo = nome.trim();
+    if (_nomeJaExiste(limpo)) {
+      return null;
+    }
+    final novo = Categoria(id: _novoId(), nome: limpo);
+    _categorias.add(novo);
+    await _storageService.salvarCategorias(_categorias);
+    notifyListeners();
+    return novo;
+  }
+
+  Future<bool> eliminarCategoria(String id) async {
+    final i = _categorias.indexWhere((c) => c.id == id);
+    if (i == -1) return false;
+    _categorias.removeAt(i);
+    await _storageService.salvarCategorias(_categorias);
+    notifyListeners();
+    return true;
+  }
+
+  //------Funções auxiliares -------------
+
+  bool _nomeJaExiste(String nome) {
+    final alvo = nome.toLowerCase();
+    return _categorias.any((c) => c.nome.toLowerCase() == alvo);
+  }
 
   String _novoId() {
     return DateTime.now().millisecondsSinceEpoch.toString();
   }
+
+  void eliminarPergunta(String id) {}
 }
