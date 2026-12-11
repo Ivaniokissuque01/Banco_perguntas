@@ -73,7 +73,7 @@ class BancoProvider extends ChangeNotifier {
 
   //------CRUD  de perguntas -------------
 
-  Future<void> adiconarPergunta({
+  Future<void> adicionarPergunta({
     required String enunciado,
     required List<String> alternativas,
     required int indiceCorreta,
@@ -140,5 +140,4 @@ class BancoProvider extends ChangeNotifier {
     return DateTime.now().millisecondsSinceEpoch.toString();
   }
 
-  void eliminarPergunta(String id) {}
 }

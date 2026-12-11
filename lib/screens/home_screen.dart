@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../providers/banco_provider.dart';
 
@@ -15,7 +15,7 @@ class HomeScreen extends StatelessWidget {
         onPressed: () {
           // TEMPORÁRIO: adiciona uma pergunta de teste.
           // Mais tarde isto abre o formulário.
-          banco.adiconarPergunta(
+          banco.adicionarPergunta(
             enunciado: 'Qual é a cor do sinal de STOP?',
             alternativas: ['Verde', 'Vermelho', 'Azul', 'Amarelo'],
             indiceCorreta: 1,
@@ -40,7 +40,7 @@ class HomeScreen extends StatelessWidget {
                 subtitle: Text(banco.nomeCategoria(p.categoriaId)),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () => banco.eliminarPergunta(p.id),
+                  onPressed: () => banco.removerPergunta(p.id),
                 ),
               );
             },

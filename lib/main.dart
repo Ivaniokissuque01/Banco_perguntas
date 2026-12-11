@@ -1,6 +1,6 @@
 import 'package:banco_perguntas/providers/banco_provider.dart';
 import 'package:banco_perguntas/screens/home_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
