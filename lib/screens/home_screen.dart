@@ -1,51 +1,182 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/perguntas.dart';
 import '../providers/banco_provider.dart';
+import '../widgets/dialogs.dart';
+import '../widgets/pergunta_card.dart';
+import 'categorias_screen.dart';
+import 'perguntas_form_screen.dart';
 
-// Tela principal do aplicativo.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.banco});
 
   final BancoProvider banco;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _termoController = TextEditingController();
+
+  @override
+  void dispose() {
+    _termoController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _abrirFormulario([Pergunta? pergunta]) async {
+    if (widget.banco.categorias.isEmpty) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CategoriasScreen(banco: widget.banco),
+        ),
+      );
+      if (!mounted || widget.banco.categorias.isEmpty) return;
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            PerguntasFormScreen(banco: widget.banco, pergunta: pergunta),
+      ),
+    );
+  }
+
+  Future<void> _eliminarPergunta(
+    BuildContext context,
+    Pergunta pergunta,
+  ) async {
+    final confirmarEliminar = await confirmar(
+      context,
+      titulo: 'Eliminar pergunta',
+      mensagem: 'Eliminar esta pergunta?',
+    );
+    if (confirmarEliminar == true) {
+      await widget.banco.eliminarPergunta(pergunta.id);
+    }
+  }
+
+  void _abrirCategorias() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CategoriasScreen(banco: widget.banco)),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Banco de Perguntas')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          if (banco.categorias.isEmpty) return;
-          // TEMPORÁRIO: adiciona uma pergunta de teste.
-          // Mais tarde isto abre o formulário.
-          banco.adicionarPergunta(
-            enunciado: 'Qual é a cor do sinal de STOP?',
-            alternativas: ['Verde', 'Vermelho', 'Azul', 'Amarelo'],
-            indiceCorreta: 1,
-            categoriaId: banco.categorias.first.id,
-          );
-        },
-        child: const Icon(Icons.add),
+      appBar: AppBar(
+        title: const Text('Banco de Perguntas'),
+        actions: [
+          IconButton(
+            tooltip: 'Categorias',
+            onPressed: _abrirCategorias,
+            icon: const Icon(Icons.folder_outlined),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _abrirFormulario(),
+        icon: const Icon(Icons.add),
+        label: const Text('Nova pergunta'),
       ),
       body: ListenableBuilder(
-        listenable: banco,
+        listenable: widget.banco,
         builder: (context, _) {
-          final lista = banco.perguntasFiltradas;
-          if (lista.isEmpty) {
-            return const Center(child: Text('Ainda não há perguntas.'));
-          }
-          return ListView.builder(
-            itemCount: lista.length,
-            itemBuilder: (context, i) {
-              final p = lista[i];
-              return ListTile(
-                title: Text(p.enunciado),
-                subtitle: Text(banco.nomeCategoria(p.categoriaId)),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => banco.eliminarPergunta(p.id),
-                ),
-              );
-            },
+          final perguntas = widget.banco.perguntasFiltradas;
+
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: TextField(
+                      controller: _termoController,
+                      onChanged: widget.banco.definirTermo,
+                      decoration: InputDecoration(
+                        hintText: 'Pesquisar perguntas ou alternativas',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _termoController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpar pesquisa',
+                                onPressed: () {
+                                  _termoController.clear();
+                                  widget.banco.definirTermo('');
+                                },
+                                icon: const Icon(Icons.clear),
+                              ),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: DropdownMenu<String>(
+                        width: 260,
+                        label: const Text('Categoria'),
+                        initialSelection:
+                            widget.banco.filtroCategoriaId?.isEmpty == true
+                            ? null
+                            : widget.banco.filtroCategoriaId,
+                        dropdownMenuEntries: [
+                          const DropdownMenuEntry<String>(
+                            value: '',
+                            label: 'Todas as categorias',
+                          ),
+                          for (final categoria in widget.banco.categorias)
+                            DropdownMenuEntry<String>(
+                              value: categoria.id,
+                              label: categoria.nome,
+                            ),
+                        ],
+                        onSelected: (valor) {
+                          widget.banco.definirFiltroCategoria(valor);
+                        },
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: perguntas.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Text(
+                                widget.banco.perguntas.isEmpty
+                                    ? 'Ainda não há perguntas.'
+                                    : 'Nenhuma pergunta corresponde ao filtro.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                            itemCount: perguntas.length,
+                            itemBuilder: (context, index) {
+                              final pergunta = perguntas[index];
+                              return PerguntaCard(
+                                pergunta: pergunta,
+                                nomeCategoria: widget.banco.nomeCategoria(
+                                  pergunta.categoriaId,
+                                ),
+                                onEditar: () => _abrirFormulario(pergunta),
+                                onEliminar: () =>
+                                    _eliminarPergunta(context, pergunta),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),
