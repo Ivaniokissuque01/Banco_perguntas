@@ -101,7 +101,7 @@ class BancoProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> removerPergunta(String id) async {
+  Future<void> eliminarPergunta(String id) async {
     _perguntas.removeWhere((p) => p.id == id);
     await _storageService.salvarPerguntas(_perguntas);
     notifyListeners();
@@ -139,5 +139,4 @@ class BancoProvider extends ChangeNotifier {
   String _novoId() {
     return DateTime.now().millisecondsSinceEpoch.toString();
   }
-
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../providers/banco_provider.dart';
 
+// Tela principal do aplicativo.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.banco});
 
@@ -13,6 +14,7 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Banco de Perguntas')),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
+          if (banco.categorias.isEmpty) return;
           // TEMPORÁRIO: adiciona uma pergunta de teste.
           // Mais tarde isto abre o formulário.
           banco.adicionarPergunta(
@@ -40,7 +42,7 @@ class HomeScreen extends StatelessWidget {
                 subtitle: Text(banco.nomeCategoria(p.categoriaId)),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () => banco.removerPergunta(p.id),
+                  onPressed: () => banco.eliminarPergunta(p.id),
                 ),
               );
             },
