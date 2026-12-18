@@ -6,6 +6,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/pergunta_card.dart';
 import 'categorias_screen.dart';
 import 'perguntas_form_screen.dart';
+import 'quiz_screen.dart';
 import '../widgets/gerar_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -100,6 +101,15 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: 'Gerar perguntas aleatórias',
             icon: const Icon(Icons.casino_outlined),
             onPressed: _gerarAleatorias,
+          ),
+          IconButton(
+            tooltip: 'Responder perguntas',
+            icon: const Icon(Icons.quiz_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => QuizScreen(banco: widget.banco),
+              ),
+            ),
           ),
         ],
       ),
