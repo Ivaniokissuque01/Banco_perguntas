@@ -6,6 +6,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/pergunta_card.dart';
 import 'categorias_screen.dart';
 import 'perguntas_form_screen.dart';
+import '../widgets/gerar_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.banco});
@@ -59,6 +60,24 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _gerarAleatorias() async {
+    final escolha = await escolherGerar(context, widget.banco);
+    if (escolha == null) return;
+
+    final adicionadas = await widget.banco.gerarPerguntasAleatorias(
+      escolha.quantidade,
+      categoria: escolha.categoria,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$adicionadas pergunta(s) aleatória(s) adicionada(s).'),
+        ),
+      );
+  }
+
   void _abrirCategorias() {
     Navigator.push(
       context,
@@ -74,8 +93,13 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: 'Categorias',
-            onPressed: _abrirCategorias,
             icon: const Icon(Icons.folder_outlined),
+            onPressed: _abrirCategorias,
+          ),
+          IconButton(
+            tooltip: 'Gerar perguntas aleatórias',
+            icon: const Icon(Icons.casino_outlined),
+            onPressed: _gerarAleatorias,
           ),
         ],
       ),

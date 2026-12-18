@@ -4,10 +4,15 @@ import '../models/categoria.dart';
 import '../models/perguntas.dart';
 import '../services/storage_service.dart';
 
+import 'dart:math';
+
+import '../data/perguntas_iniciais.dart';
+
 class BancoProvider extends ChangeNotifier {
   final StorageService _storageService = StorageService();
   List<Categoria> _categorias = [];
   List<Pergunta> _perguntas = [];
+  int _contadorIds = 0;
   String? _filtroCategoriaId = "";
   String? _termo = "";
 
@@ -129,6 +134,55 @@ class BancoProvider extends ChangeNotifier {
     return true;
   }
 
+  int exemplosDisponiveis({String? categoria}) {
+    final jaExistem = _perguntas.map((p) => p.enunciado).toSet();
+    return perguntasIniciais
+        .where((m) => !jaExistem.contains(m.enunciado))
+        .where((m) => categoria == null || m.categoria == categoria)
+        .length;
+  }
+
+  Future<int> gerarPerguntasAleatorias(
+    int quantidade, {
+    String? categoria,
+  }) async {
+    final jaExistem = _perguntas.map((p) => p.enunciado).toSet();
+    final disponiveis =
+        perguntasIniciais
+            .where((m) => !jaExistem.contains(m.enunciado))
+            .where((m) => categoria == null || m.categoria == categoria)
+            .toList()
+          ..shuffle(Random());
+    final escolhidas = disponiveis.take(quantidade).toList();
+
+    for (final m in escolhidas) {
+      var cat = _categorias
+          .where((c) => c.nome.toLowerCase() == m.categoria.toLowerCase())
+          .firstOrNull;
+      if (cat == null) {
+        cat = Categoria(id: _novoId(), nome: m.categoria);
+        _categorias.add(cat);
+      }
+      // Baralha as alternativas para a correta não ficar sempre no mesmo sítio.
+      final certa = m.alternativas[m.correta];
+      final alternativas = [...m.alternativas]..shuffle(Random());
+      _perguntas.add(
+        Pergunta(
+          id: _novoId(),
+          enunciado: m.enunciado,
+          alternativas: alternativas,
+          indiceCorreta: alternativas.indexOf(certa),
+          categoriaId: cat.id,
+        ),
+      );
+    }
+
+    await _storageService.salvarCategorias(_categorias);
+    await _storageService.salvarPerguntas(_perguntas);
+    notifyListeners();
+    return escolhidas.length;
+  }
+
   //------Funções auxiliares -------------
 
   bool _nomeJaExiste(String nome) {
@@ -137,6 +191,6 @@ class BancoProvider extends ChangeNotifier {
   }
 
   String _novoId() {
-    return DateTime.now().millisecondsSinceEpoch.toString();
+    return '${DateTime.now().microsecondsSinceEpoch}_${_contadorIds++}';
   }
 }
